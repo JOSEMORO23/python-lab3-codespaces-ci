@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.lock.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install deps (locked)
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.lock.txt
+
+      - name: Ruff (format check)
+        run: |
+          source .venv/bin/activate
+          ruff format --check .
+
+      - name: Ruff (lint)
+        run: |
+          source .venv/bin/activate
+          ruff check .
+
+      - name: Mypy
+        run: |
+          source .venv/bin/activate
+          mypy
+
+      - name: Pytest
+        run: |
+          source .venv/bin/activate
+          pytest -q
